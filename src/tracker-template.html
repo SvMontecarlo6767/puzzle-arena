@@ -217,6 +217,8 @@ svg circle.pt{cursor:pointer}
 .missRow{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:5px 0;border-top:1px solid var(--bd);font-size:12px}
 .missRow:first-child{border-top:0}
 .genPop{position:fixed;z-index:90;background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:10px 14px;box-shadow:0 10px 30px rgba(0,0,0,.35);font-size:12.5px;max-width:280px}
+.mcSel{display:flex;gap:8px;align-items:center}.mcSel select{flex:1;min-width:0;background:var(--bg);color:var(--tx);border:1px solid var(--bd);border-radius:10px;padding:8px 10px;font:inherit}
+.mcT{width:100%;border-collapse:collapse;font-size:12.5px}.mcT td,.mcT th{white-space:normal!important}.mcT td:first-child{min-width:84px}.mcSel select{font-size:14px;padding:8px 6px}.mcT th{text-align:left;color:var(--mu);font-weight:600;font-size:12px}.mcT td,.mcT th{padding:6px 5px;border-top:1px solid var(--bd);vertical-align:top}.mcT .mu,.mu{color:var(--mu)}.mcd{font-size:11.5px;font-weight:600;color:var(--mu)}.mcd.up{color:var(--ac)}.mcd.dn{color:var(--bad)}
 </style></head><body>
 <h1>🧩 Tägliche Puzzles</h1>
 <datalist id="dlCountries"></datalist>
@@ -380,6 +382,11 @@ svg circle.pt{cursor:pointer}
    <button data-rt="month">Monate</button>
   </div>
   <div id="reportsList" style="margin-top:6px"></div>
+</div>
+<div class="card" id="mcCard">
+  <h2>Monatsvergleich<small>zwei Monate gegenüberstellen</small></h2>
+  <div class="mcSel"><select id="mcA"></select><span class="hint">vs</span><select id="mcB"></select></div>
+  <div id="mcBody" style="margin-top:8px"></div>
 </div>
 <div class="tip" id="tip"></div>
 <div class="genPop" id="genPop" style="display:none"></div>
@@ -1050,6 +1057,76 @@ function computeRatingCtx(){
  const best30=best30dGain(tl.overallSeries);
  return{perGame,...tl,gamesInGold,best30,calibratedCount:Object.keys(tl.current).length};
 }
+
+/* ---- Monatsvergleich ---- */
+const MC={a:null,b:null};
+const MN=['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];
+const mcLabel=ym=>MN[+ym.slice(5)-1]+' '+ym.slice(0,4),mcShort=ym=>MN[+ym.slice(5)-1].slice(0,3)+' '+ym.slice(2,4);
+function mcMonths(){return [...new Set(Object.keys(D).filter(d=>G.some(g=>D[d][g.id])).map(d=>d.slice(0,7)))].sort().reverse()}
+function monthMetrics(ym){
+ const sR=RANGE;RANGE={mode:'all',from:null,to:null};
+ try{
+  const start=ym+'-01',end=ym+'-31';
+  const at=(series,lim,strict)=>{let r=null;for(const p of series){if(strict?p.date<lim:p.date<=lim)r=p;else break}return r};
+  const per={};GA.forEach(g=>{per[g.id]=gameRatingSeries(g)});
+  const tl=overallTimeline(per),ovs=tl.overallSeries.map(p=>({date:p.date,v:p.overall}));
+  const ovE=at(ovs,end),ovB=at(ovs,start,true);
+  const dc=computeDopamineCtx(),dcum=at(dc.daySeries.map(p=>({date:p.date,v:p.total})),end);
+  const days=Object.keys(D).filter(d=>d.startsWith(ym)&&G.some(g=>D[d][g.id])).sort();
+  const pg={};let entries=0,dop=0,hs=0,fails=0,wins=0,winGames=0;
+  G.forEach(g=>{
+   const es=rawEntries(g).filter(e=>e.d.startsWith(ym)),ns=es.map(e=>e.n).filter(v=>v!=null);
+   const dm=dc.perGame[g.id].series.filter(p=>p.date.startsWith(ym));
+   const rs=gameRatingSeries(g).series.map(p=>({date:p.date,v:p.rating})),re=at(rs,end),rb=at(rs,start,true);
+   const w=es.filter(e=>e.w===1).length,fl=es.filter(e=>e.w===0).length;
+   pg[g.id]={n:es.length,avg:ns.length?ns.reduce((a,b)=>a+b,0)/ns.length:null,best:ns.length?(g.dir==='low'?Math.min(...ns):Math.max(...ns)):null,
+    rate:g.win&&es.length?w/es.length:null,rEnd:re?re.v:null,rDelta:re&&rb?re.v-rb.v:null,dop:dm.reduce((a,p)=>a+p.total,0),hs:dm.filter(p=>p.isHS).length};
+   entries+=es.length;dop+=pg[g.id].dop;hs+=pg[g.id].hs;fails+=fl;if(g.win&&g.active!==false){wins+=w;winGames+=es.length}
+  });
+  const dp=days.map(d=>({d,p:dayPct(d)})).filter(x=>x.p!=null);
+  let run=0,best=0,prev=null;days.forEach(d=>{const dd=new Date(d+'T12:00:00');dd.setDate(dd.getDate()-1);run=(prev&&iso(dd)===prev)?run+1:1;best=Math.max(best,run);prev=d});
+  const comp=days.filter(d=>GA.every(g=>D[d][g.id])).length;
+  const bd=dp.length?dp.reduce((a,b)=>b.p>a.p?b:a):null,wd=dp.length?dp.reduce((a,b)=>b.p<a.p?b:a):null;
+  return{ym,days:days.length,entries,perDay:days.length?entries/days.length:null,comp,streak:best,
+   form:dp.length?dp.reduce((a,b)=>a+b.p,0)/dp.length:null,bestDay:bd,worstDay:wd,winRate:winGames?wins/winGames*100:null,fails,
+   rEnd:ovE?ovE.v:null,rDelta:ovE&&ovB?ovE.v-ovB.v:null,dop,hs,dcum:dcum?dcum.v:null,pg};
+ }finally{RANGE=sR}
+}
+function mcDelta(a,b,dir,dec){
+ if(a==null||b==null)return '';
+ const d=a-b;if(Math.abs(d)<0.05)return '<span class="mcd">±0</span>';
+ const good=dir===0?null:(d*dir>0);
+ return `<span class="mcd ${good==null?'':good?'up':'dn'}">${d>0?'+':''}${f(dec===0?Math.round(d):d)}</span>`;
+}
+function renderMonthCmp(){
+ const card=$('mcCard');if(!card)return;
+ const ms=mcMonths(),body=$('mcBody'),A=$('mcA'),B=$('mcB');
+ if(ms.length<2){A.style.display=B.style.display='none';body.innerHTML='<div class="hint">Für den Vergleich braucht es Einträge aus mindestens 2 verschiedenen Monaten.</div>';return}
+ A.style.display=B.style.display='';
+ if(!MC.a||!ms.includes(MC.a))MC.a=ms[0];if(!MC.b||!ms.includes(MC.b)||MC.b===MC.a)MC.b=ms.find(m=>m!==MC.a);
+ const opts=sel=>ms.map(m=>`<option value="${m}" ${m===sel?'selected':''}>${mcLabel(m)}</option>`).join('');
+ A.innerHTML=opts(MC.a);B.innerHTML=opts(MC.b);
+ const a=monthMetrics(MC.a),b=monthMetrics(MC.b);
+ const tierName=v=>v==null?'':TIERS[leagueOfRating(v)].n;
+ const rows=[
+  ['Tage gespielt',a.days,b.days,1,0],['Einträge',a.entries,b.entries,1,0],['Einträge pro Tag',a.perDay,b.perDay,1],['Komplette Tage',a.comp,b.comp,1,0],['Längste Serie (Tage)',a.streak,b.streak,1,0],
+  ['Ø Tagesform %',a.form,b.form,1],['Bester Tag %',a.bestDay&&a.bestDay.p,b.bestDay&&b.bestDay.p,1],['Schwächster Tag %',a.worstDay&&a.worstDay.p,b.worstDay&&b.worstDay.p,1],
+  ['Siegquote %',a.winRate,b.winRate,1],['Nicht geschafft',a.fails,b.fails,-1,0],
+  ['Rating (Ende)',a.rEnd,b.rEnd,1,0],['Rating-Änderung',a.rDelta,b.rDelta,1,0],
+  ['Dopamin im Monat',a.dop,b.dop,1,0],['Highscores',a.hs,b.hs,1,0],['Dopamin gesamt (Ende)',a.dcum,b.dcum,1,0]];
+ const fv=(v,dec)=>v==null?'–':f(dec===0?Math.round(v):v);
+ let h=`<div class="scroll"><table class="mcT"><tr><th></th><th>${mcShort(MC.a)}</th><th>${mcShort(MC.b)}</th><th>Δ</th></tr>`+
+  rows.map(r=>`<tr><td>${r[0]}</td><td><b>${fv(r[1],r[4])}</b></td><td class="mu">${fv(r[2],r[4])}</td><td>${mcDelta(r[1],r[2],r[3],r[4])}</td></tr>`).join('')+'</table></div>';
+ if(a.rEnd!=null||b.rEnd!=null)h+=`<div class="hint" style="margin-top:6px">Liga am Monatsende: ${tierName(a.rEnd)||'–'} (${mcLabel(MC.a)}) · ${tierName(b.rEnd)||'–'} (${mcLabel(MC.b)})</div>`;
+ const gl=G.filter(g=>a.pg[g.id].n||b.pg[g.id].n);
+ h+=`<h3>Pro Spiel</h3><div class="hint" style="margin-bottom:4px">Fett = ${mcShort(MC.a)}, grau darunter = ${mcShort(MC.b)}. Grün/Rot = besser/schlechter als der andere Monat.</div><div class="scroll"><table class="mcT"><tr><th>Spiel</th><th>Einträge</th><th>Ø</th><th>Bestwert</th><th>Rating</th><th>Dopamin</th></tr>`+
+  gl.map(g=>{const x=a.pg[g.id],y=b.pg[g.id],d=g.dir==='low'?-1:g.dir==='high'?1:0;
+   const cell=(p,q,dir,dec)=>`<td><b>${fv(p,dec)}</b> ${mcDelta(p,q,dir,dec)}<br><span class="mu">${fv(q,dec)}</span></td>`;
+   return `<tr><td>${g.n}${g.active===false?' <small>(inaktiv)</small>':''}</td>${cell(x.n,y.n,0,0)}${cell(x.avg,y.avg,d)}${cell(x.best,y.best,d)}${cell(x.rEnd,y.rEnd,1,0)}${cell(x.dop,y.dop,1,0)}</tr>`}).join('')+'</table></div>';
+ body.innerHTML=h;
+}
+$('mcA').onchange=e=>{MC.a=e.target.value;renderMonthCmp()};
+$('mcB').onchange=e=>{MC.b=e.target.value;renderMonthCmp()};
 
 /* ---- Rating-Status (Peak, höchste Liga) persistent + cloud-sync ---- */
 let RT={};
@@ -2478,7 +2555,7 @@ async function pullCloudReportsOnce(){
  }catch(e){}
 }
 
-function render(){
+function render(){setTimeout(()=>{try{renderMonthCmp()}catch(e){console.error('Monatsvergleich',e)}},0);
  $('rangeLabel').textContent=rangeLabelText();
  const days=Object.keys(D).sort().filter(inRange),ST=G.map(g=>[g,stats(g)]);
  let played=0,wins=0,wp=0;ST.forEach(([g,s])=>{played+=s.played;if(g.win){wins+=s.wins;wp+=s.played}});
