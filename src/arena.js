@@ -12,7 +12,7 @@ const FBCFG={
   appId:"1:818353954357:web:0e305c761bffc12d73db7c"
 };
 const EMOJIS=['👏','🔥','😮','😂','💀'];
-const DEFAULT_LINKS={ner:'https://nerdlegame.com',glo:'https://globle-game.com',tra:'https://travle.earth',tim:'https://timeguessr.com',kri:'https://krillion.io',satl:'https://satle.ca',rsq:'https://rangesqueeze.com',fla:'https://flagle-game.com/daily',geo:'https://geotrivia.com/de/georankle',hm:'https://howmanydaily.com',ff:'https://farflung.game',blf:'https://www.bluffer.lol/herald.html',mpt:'https://maptap.gg',szw:'https://www.sueddeutsche.de/raetsel/wordle/aktuell?reduced=true'};
+const DEFAULT_LINKS={ner:'https://nerdlegame.com',glo:'https://globle-game.com',tra:'https://travle.earth',tim:'https://timeguessr.com',kri:'https://krillion.io',satl:'https://satle.ca',rsq:'https://rangesqueeze.com',fla:'https://flagle-game.com/daily',geo:'https://geotrivia.com/de/georankle',hm:'https://howmanydaily.com',ff:'https://farflung.game',blf:'https://www.bluffer.lol/herald.html',mpt:'https://maptap.gg',szw:'https://www.sueddeutsche.de/raetsel/wordle/aktuell?reduced=true',hdc:'https://flightq.app/headcount',pgu:'https://populationguessr.com/daily'};
 const TABS=[['me','🧩 Mein Tracker'],['board','🏆 Rangliste'],['rank','📅 Tagesranking'],['games','🎮 Spiele'],['games','🎮 Spiele'],['duel','⚔️ Duell'],['feed','💬 Feed'],['group','👥 Gruppe']];
 
 firebase.initializeApp(FBCFG);

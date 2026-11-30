@@ -473,7 +473,9 @@ const G=[
  {id:'ff',n:'Farflung',h:'Punkte (5 Fragen à max. 100, gesamt max. 500) · seit 01.11.2026 getrackt',dir:'high',win:0,max:500},
  {id:'blf',n:'Bluffer Herald',h:'Punkte (Wette: Treffer +150, Extra +25, Fehlende −150, 💎 +100; kann negativ sein) · seit 04.11.2026 nicht mehr aktiv gespielt',dir:'high',win:0,active:false},
  {id:'mpt',n:'MapTap',h:'Punkte (5 Runden, gewichtet, max. 1000) · seit 03.11.2026 getrackt',dir:'high',win:0,max:1000},
- {id:'szw',n:'SZ Wordle',h:'Versuche (1–6) · seit 04.11.2026 getrackt',dir:'low',win:1,max:6}
+ {id:'szw',n:'SZ Wordle',h:'Versuche (1–6) · seit 04.11.2026 getrackt',dir:'low',win:1,max:6},
+ {id:'hdc',n:'Headcount',h:'Punkte (5 Runden à 100, max. 500, höher ist besser) · seit 30.11.2026 getrackt',dir:'high',win:0,max:500},
+ {id:'pgu',n:'PopulationGuessr',h:'Punkte (5 Formen, max. 25000, höher ist besser) · seit 30.11.2026 getrackt',dir:'high',win:0,max:25000},
 ];
 const HINT_PENALTY=2;
 const GA=G.filter(g=>g.active!==false);
@@ -1501,6 +1503,8 @@ function dopTableValue(g,n){
   case 'hm':return n>=4300?100:n>=3200?50:n>=2150?25:n>=1070?5:n>=360?-10:-20;
   case 'ff':return n>=430?100:n>=320?50:n>=215?25:n>=107?5:n>=36?-10:-20;
   case 'mpt':return n>=900?100:n>=800?50:n>=650?25:n>=450?5:n>=250?-10:-20;
+  case 'hdc':return n>=450?100:n>=400?50:n>=325?25:n>=225?5:n>=125?-10:-20;
+  case 'pgu':return n>=22500?100:n>=20000?50:n>=16250?25:n>=11250?5:n>=6250?-10:-20;
   case 'blf':return n>=2000?100:n>=1200?50:n>=600?25:n>=200?5:n>=0?-10:-20;
   default:return 0;
  }
@@ -2808,7 +2812,7 @@ const FBCFG={
   appId:"1:818353954357:web:0e305c761bffc12d73db7c"
 };
 const EMOJIS=['👏','🔥','😮','😂','💀'];
-const DEFAULT_LINKS={ner:'https://nerdlegame.com',glo:'https://globle-game.com',tra:'https://travle.earth',tim:'https://timeguessr.com',kri:'https://krillion.io',satl:'https://satle.ca',rsq:'https://rangesqueeze.com',fla:'https://flagle-game.com/daily',geo:'https://geotrivia.com/de/georankle',hm:'https://howmanydaily.com',ff:'https://farflung.game',blf:'https://www.bluffer.lol/herald.html',mpt:'https://maptap.gg',szw:'https://www.sueddeutsche.de/raetsel/wordle/aktuell?reduced=true'};
+const DEFAULT_LINKS={ner:'https://nerdlegame.com',glo:'https://globle-game.com',tra:'https://travle.earth',tim:'https://timeguessr.com',kri:'https://krillion.io',satl:'https://satle.ca',rsq:'https://rangesqueeze.com',fla:'https://flagle-game.com/daily',geo:'https://geotrivia.com/de/georankle',hm:'https://howmanydaily.com',ff:'https://farflung.game',blf:'https://www.bluffer.lol/herald.html',mpt:'https://maptap.gg',szw:'https://www.sueddeutsche.de/raetsel/wordle/aktuell?reduced=true',hdc:'https://flightq.app/headcount',pgu:'https://populationguessr.com/daily'};
 const TABS=[['me','🧩 Mein Tracker'],['board','🏆 Rangliste'],['rank','📅 Tagesranking'],['games','🎮 Spiele'],['games','🎮 Spiele'],['duel','⚔️ Duell'],['feed','💬 Feed'],['group','👥 Gruppe']];
 
 firebase.initializeApp(FBCFG);
